@@ -4,6 +4,7 @@ import type { TNode } from '../../types'
 
 import { useDragAndDrop } from '../../hooks/useDragAndDrop'
 import { useLayersStore } from '../layers/layer-store'
+import { useCanvasTextEditorStore } from '../../stores/useCanvasTextEditor'
 
 interface CanvasNodeProps {
   node: TNode
@@ -18,6 +19,13 @@ export default function CanvasNode({
 }: CanvasNodeProps) {
   const isSelected = selectedNodeId === node.id;
   const updateNode = useLayersStore((state) => state.updateNode);
+  const openEditor = useCanvasTextEditorStore(
+    (state) => state.openEditor
+  )
+  const editingNodeId = useCanvasTextEditorStore(
+    (state) => state.nodeId
+  )
+  const isEditingText = editingNodeId === node.id;
 
   const isBody = node.name.toLowerCase() === 'body';
 
@@ -43,7 +51,7 @@ export default function CanvasNode({
       // Persistir posición final en el store que realmente renderiza el canvas
       updateNode(node.id, { x, y });
     },
-    disabled: !isSelected || isBody || isResizing,
+    disabled: !isSelected || isBody || isResizing || isEditingText,
   });
 
   const handleResizeMouseDown = useCallback((e: React.MouseEvent) => {
@@ -79,6 +87,30 @@ export default function CanvasNode({
     el.style.height = `${nextHeight}px`;
   }, [isResizing, elementRef]);
 
+  const clampChildrenToBounds = useCallback((containerEl: HTMLElement) => {
+    const boundsEl =
+      (containerEl.querySelector(':scope > [data-canvas-bounds]') as HTMLElement | null) ??
+      (containerEl.hasAttribute('data-canvas-bounds') ? containerEl : null);
+
+    if (!boundsEl) return;
+
+    (nodeRef.current.children || []).forEach((child) => {
+      const childEl = boundsEl.querySelector(
+        `:scope > [data-node-id="${child.id}"]`
+      ) as HTMLElement | null;
+      const childWidth = childEl?.offsetWidth ?? 0;
+      const childHeight = childEl?.offsetHeight ?? 0;
+      const maxX = Math.max(0, boundsEl.clientWidth - childWidth);
+      const maxY = Math.max(0, boundsEl.clientHeight - childHeight);
+      const nextX = Math.min(Math.max(0, Math.round(child.x || 0)), maxX);
+      const nextY = Math.min(Math.max(0, Math.round(child.y || 0)), maxY);
+
+      if (nextX !== (child.x || 0) || nextY !== (child.y || 0)) {
+        updateNode(child.id, { x: nextX, y: nextY });
+      }
+    });
+  }, [updateNode]);
+
   const handleResizeMouseUp = useCallback(() => {
     if (!isResizing) return;
 
@@ -97,7 +129,9 @@ export default function CanvasNode({
         height,
       },
     });
-  }, [isResizing, elementRef, updateNode]);
+
+    clampChildrenToBounds(el);
+  }, [isResizing, elementRef, updateNode, clampChildrenToBounds]);
 
   useEffect(() => {
     if (!isResizing) return;
@@ -111,10 +145,40 @@ export default function CanvasNode({
     };
   }, [isResizing, handleResizeMouseMove, handleResizeMouseUp]);
 
+  useEffect(() => {
+    if (node.type !== 'container' || isBody) return;
+    const el = elementRef.current as HTMLElement | null;
+    if (!el) return;
+    clampChildrenToBounds(el);
+  }, [node.type, isBody, node.styles?.width, node.styles?.height, clampChildrenToBounds]);
+
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     onSelectNode(node.id);
   };
+
+
+  //Handle doubleClick
+
+  const handleDoubleClick = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+
+      const element = elementRef.current as HTMLElement  | null;
+
+      if(!element) return;
+
+      const targetRect = element.getBoundingClientRect();
+
+      openEditor(
+        node.id,
+        node.content || '',
+        targetRect
+      );
+    },
+    [node.id, node.content, elementRef, openEditor]
+  );
+
 
   const getInlineStyles = () => {
     const inlineStyles: React.CSSProperties = {};
@@ -133,6 +197,7 @@ export default function CanvasNode({
       position: isBody ? 'relative' : 'absolute',
       top: 0,
       left: 0,
+      boxSizing: 'border-box',
       ...getInlineStyles(),
     };
 
@@ -159,10 +224,12 @@ export default function CanvasNode({
     if (isBody) {
       return (
         <div
+          data-node-id={node.id}
+          data-canvas-bounds=""
           style={style}
           onClick={handleClick}
           className={cn(
-            'relative transition-all duration-150 w-full min-h-full bg-white',
+            'relative transition-all duration-150 w-full min-h-full bg-white overflow-hidden',
             isSelected && 'outline-2 outline-blue-600 -outline-offset-2'
           )}
         >
@@ -187,11 +254,12 @@ export default function CanvasNode({
     return (
       <div
         ref={elementRef as React.RefObject<HTMLDivElement>}
+        data-node-id={node.id}
         style={style}
         onClick={handleClick}
         {...handlers}
         className={cn(
-          'relative',
+          'relative min-w-[100px] min-h-[100px]',
           'transition-shadow duration-150',
           'border border-dashed border-gray-200 rounded-md hover:border-blue-300',
           isSelected && 'outline-2 outline-blue-600 outline-offset-1',
@@ -204,22 +272,25 @@ export default function CanvasNode({
           </div>
         )}
 
-        {node.children && node.children.length > 0 ? (
-          <div className="relative" style={{ minWidth: '100px', minHeight: '100px' }}>
-            {node.children.map((child) => (
+        <div
+          data-canvas-bounds=""
+          className="absolute inset-0 overflow-hidden"
+        >
+          {node.children && node.children.length > 0 ? (
+            node.children.map((child) => (
               <CanvasNode
                 key={child.id}
                 node={child}
                 selectedNodeId={selectedNodeId}
                 onSelectNode={onSelectNode}
               />
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-6 text-[11px] text-gray-400 font-semibold border border-dashed border-gray-200 bg-gray-50/50 rounded-sm min-w-[100px]">
-            Empty {node.name}
-          </div>
-        )}
+            ))
+          ) : (
+            <div className="text-center py-6 text-[11px] text-gray-400 font-semibold border border-dashed border-gray-200 bg-gray-50/50 rounded-sm min-w-[100px]">
+              Empty {node.name}
+            </div>
+          )}
+        </div>
 
         {/* Resize handle (solo cuando está seleccionado) */}
         {isSelected && (
@@ -242,16 +313,18 @@ export default function CanvasNode({
     return (
       <div 
         ref={elementRef as React.RefObject<HTMLDivElement>}
-        // style={style} 
+        data-node-id={node.id}
+        style={style} 
         onClick={handleClick}
-        // {...handlers}
+        onDoubleClick={handleDoubleClick}
+        {...handlers}
         className="relative group/text"
       >
         <p
           className={cn(
             'text-gray-700 text-sm leading-relaxed  hover:bg-blue-50/30 rounded transition-colors m-0',
             isSelected && 'outline-2 outline-blue-600 rounded-sm',
-            // isDragging && 'opacity-80 shadow-lg cursor-grabbing'
+            isEditingText && 'opacity-0'
           )}
         >
           {node.content || 'Start typing text here...'}
@@ -270,8 +343,10 @@ export default function CanvasNode({
     return (
       <div 
         ref={elementRef as React.RefObject<HTMLDivElement>}
+        data-node-id={node.id}
         style={style} 
         onClick={handleClick}
+        onDoubleClick={handleDoubleClick}
         {...handlers}
         className="relative group/text"
       >
@@ -279,7 +354,8 @@ export default function CanvasNode({
           className={cn(
             'text-gray-900 text-lg font-bold p-1 hover:bg-blue-50/30 rounded transition-colors m-0',
             isSelected && 'outline-2 outline-blue-600 rounded-sm',
-            isDragging && 'opacity-80 shadow-lg cursor-grabbing'
+            isDragging && 'opacity-80 shadow-lg cursor-grabbing',
+            isEditingText && 'opacity-0'
           )}
         >
           {node.content || 'Heading'}
@@ -298,6 +374,7 @@ export default function CanvasNode({
     return (
       <div
         ref={elementRef as React.RefObject<HTMLDivElement>}
+        data-node-id={node.id}
         style={style}
         onClick={handleClick}
         {...handlers}
@@ -327,6 +404,7 @@ export default function CanvasNode({
     return (
       <div 
         ref={elementRef as React.RefObject<HTMLDivElement>}
+        data-node-id={node.id}
         style={style}
         onClick={handleClick}
         {...handlers}
@@ -354,6 +432,7 @@ export default function CanvasNode({
   return (
     <div
       ref={elementRef as React.RefObject<HTMLDivElement>}
+      data-node-id={node.id}
       onClick={handleClick}
       style={style}
       {...handlers}

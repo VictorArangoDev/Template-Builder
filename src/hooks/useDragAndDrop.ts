@@ -10,6 +10,37 @@ interface UseDragAndDropProps {
   disabled?: boolean;
 }
 
+function getElementScale(element: HTMLElement): number {
+  const width = element.offsetWidth;
+  if (!width) return 1;
+  return element.getBoundingClientRect().width / width;
+}
+
+function clampToParentBounds(
+  element: HTMLElement,
+  x: number,
+  y: number
+): { x: number; y: number } {
+  const parent = element.parentElement?.closest(
+    '[data-canvas-bounds]'
+  ) as HTMLElement | null;
+
+  if (!parent) {
+    return {
+      x: Math.max(0, Math.round(x)),
+      y: Math.max(0, Math.round(y)),
+    };
+  }
+
+  const maxX = Math.max(0, parent.clientWidth - element.offsetWidth);
+  const maxY = Math.max(0, parent.clientHeight - element.offsetHeight);
+
+  return {
+    x: Math.min(Math.max(0, Math.round(x)), maxX),
+    y: Math.min(Math.max(0, Math.round(y)), maxY),
+  };
+}
+
 export const useDragAndDrop = ({
   initialX,
   initialY,
@@ -40,7 +71,8 @@ export const useDragAndDrop = ({
 
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
     if (disabled) return;
-    
+    if (e.detail > 1) return;
+
     e.preventDefault();
     e.stopPropagation();
     
@@ -53,29 +85,46 @@ export const useDragAndDrop = ({
 
   const handleMouseMove = useCallback((e: MouseEvent) => {
     if (!isDragging) return;
-    
-    const deltaX = e.clientX - dragStartPos.current.x;
-    const deltaY = e.clientY - dragStartPos.current.y;
-    
-    const newX = elementStartPos.current.x + deltaX;
-    const newY = elementStartPos.current.y + deltaY;
-    
-    currentPos.current = { x: newX, y: newY };
 
-    // Mutación directa del DOM (Ultra rápido, corre en la GPU)
-    if (elementRef.current) {
-      elementRef.current.style.transform = `translate(${newX}px, ${newY}px)`;
+    const el = elementRef.current;
+    const scale = el ? getElementScale(el) : 1;
+    const deltaX = (e.clientX - dragStartPos.current.x) / scale;
+    const deltaY = (e.clientY - dragStartPos.current.y) / scale;
+
+    let nextX = elementStartPos.current.x + deltaX;
+    let nextY = elementStartPos.current.y + deltaY;
+
+    if (el) {
+      const clamped = clampToParentBounds(el, nextX, nextY);
+      nextX = clamped.x;
+      nextY = clamped.y;
     }
 
-    onDragMove?.(newX, newY);
+    currentPos.current = { x: nextX, y: nextY };
+
+    if (el) {
+      el.style.transform = `translate(${nextX}px, ${nextY}px)`;
+    }
+
+    onDragMove?.(nextX, nextY);
   }, [isDragging, onDragMove]);
 
   const handleMouseUp = useCallback(() => {
     if (!isDragging) return;
-    
+
     setIsDragging(false);
-    // Notificamos al store la posición final real calculada
-    onDragEnd?.(currentPos.current.x, currentPos.current.y);
+
+    const el = elementRef.current;
+    const nextPos = el
+      ? clampToParentBounds(el, currentPos.current.x, currentPos.current.y)
+      : currentPos.current;
+
+    currentPos.current = nextPos;
+    if (el) {
+      el.style.transform = `translate(${nextPos.x}px, ${nextPos.y}px)`;
+    }
+
+    onDragEnd?.(nextPos.x, nextPos.y);
   }, [isDragging, onDragEnd]);
 
   useEffect(() => {

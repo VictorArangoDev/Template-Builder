@@ -14,6 +14,7 @@ import HeaderBar  from '../HeaderBar';
 import InlineTextEditor from '../inlineTextEditor';
 import type { TNode } from '../../types';
 import { findNodeById } from '../../lib/utils';
+import { useCanvasTextEditorStore } from '../../stores/useCanvasTextEditor';
 
 interface EditorAppProps {
   projectId: string;
@@ -29,6 +30,7 @@ export default function EditorApp({ projectId }: EditorAppProps) {
   const designStore = useDesignStore();
   const editorStore = useEditorStore();
   const componentsStore = useComponentsStore();
+  const textEditorStore = useCanvasTextEditorStore();
 
   // Sensores para drag & drop
   const sensors = useSensors(
@@ -333,10 +335,15 @@ export default function EditorApp({ projectId }: EditorAppProps) {
       </div>
 
       {/* Editor de texto inline */}
-      {/* <InlineTextEditor
-        selectedNode={layersStore.getSelectedNode()}
-        onUpdateNode={(nodeId, updates) => layersStore.updateNode(nodeId, updates)}
-      /> */}
+     
+      {textEditorStore.nodeId &&
+        textEditorStore.targetRect && (
+      <InlineTextEditor
+        key={textEditorStore.nodeId}
+        targetRect={textEditorStore.targetRect}
+      />
+)}
+
     </div>
   );
 }

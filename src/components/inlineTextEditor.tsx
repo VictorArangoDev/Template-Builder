@@ -1,30 +1,58 @@
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import { useEffect } from 'react';
-import { useDesignStore } from '../stores/useDesignStore';
+import { useLayersStore } from './layers/layer-store';
 import { useCanvasTextEditorStore } from '../stores/useCanvasTextEditor';
 
-export default function InlineTextEditor({ targetRect }: { targetRect: DOMRect }) {
-  const { nodeId, closeEditor } = useCanvasTextEditorStore();
-  const updateNode = useDesignStore(s => s.updateNode);
+interface InlineTextEditorProps {
+  targetRect: DOMRect;
+}
+
+function persistEditorContent(text: string) {
+  const { nodeId, closeEditor } = useCanvasTextEditorStore.getState();
+  if (!nodeId) {
+    closeEditor();
+    return;
+  }
+
+  useLayersStore.getState().updateNode(nodeId, {
+    content: text,
+  });
+
+  closeEditor();
+}
+
+export default function InlineTextEditor({
+  targetRect,
+}: InlineTextEditorProps) {
+  const nodeId = useCanvasTextEditorStore((state) => state.nodeId);
+  const content = useCanvasTextEditorStore((state) => state.content);
 
   const editor = useEditor({
     extensions: [StarterKit],
-    content: useCanvasTextEditorStore.getState().content,
-    onBlur: ({ editor }) => {
-      if (nodeId) {
-        updateNode(nodeId, { props: { text: editor.getHTML() } });
-      }
-      closeEditor();
-    },
+    content,
     autofocus: true,
+    immediatelyRender: false,
+    onBlur: ({ editor }) => {
+      persistEditorContent(editor.getText());
+    },
   });
 
-  if (!nodeId) return null;
+  if (!nodeId || !targetRect) {
+    return null;
+  }
 
   return (
-    <div style={{ position: 'absolute', top: targetRect.top, left: targetRect.left, zIndex: 50, minWidth: 200 }}
-         className="bg-white border shadow-lg p-2 rounded">
+    <div
+      style={{
+        position: 'fixed',
+        top: targetRect.top,
+        left: targetRect.left,
+        zIndex: 50,
+        minWidth: 200,
+      }}
+      className="bg-white border shadow-lg p-2 rounded"
+      onMouseDown={(event) => event.stopPropagation()}
+    >
       <EditorContent editor={editor} />
     </div>
   );
