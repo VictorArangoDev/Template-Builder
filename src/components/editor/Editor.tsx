@@ -318,7 +318,7 @@ export default function EditorApp({ projectId }: EditorAppProps) {
           <DragOverlay>
             {activeDragNode ? (
               <div className="px-4 py-2 bg-blue-600 border border-blue-500 rounded-lg shadow-lg cursor-grabbing">
-                <span className="text-sm font-medium text-white font-semibold">
+                <span className="text-sm font-medium text-white">
                   {activeDragNode.name}
                 </span>
               </div>
