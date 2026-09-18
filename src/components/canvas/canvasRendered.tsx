@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Home, ChevronDown, Undo2, Redo2, Plus, Minus, Eye, Code, Download, X } from 'lucide-react';
 import { useDesignStore } from '../../stores/useDesignStore';
 import CanvasNode from './canvasNode';
@@ -96,9 +96,56 @@ export default function CanvasRenderer({
 
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
-  const exportHtml = (designStore.pages?.length ?? 0) > 0
-    ? buildExportHtmlDocumentFromPages(designStore.pages as any, 'Export')
-    : buildExportHtmlDocument(nodes, currentPage?.title || 'Export');
+  const [previewSrc, setPreviewSrc] = useState('');
+
+  const pagesForExport = useMemo(() => {
+    const pages = (designStore.pages || []) as Array<{
+      id: string;
+      title?: string;
+      slug?: string;
+      nodes?: TNode[];
+    }>;
+
+    if (pages.length === 0) {
+      return [
+        {
+          id: currentPage?.id || 'page-1',
+          title: currentPage?.title || 'Page 1',
+          slug: currentPage?.slug || 'page-1',
+          nodes,
+        },
+      ];
+    }
+
+    return pages.map((page) =>
+      page.id === designStore.currentPageId ? { ...page, nodes } : page
+    );
+  }, [designStore.pages, designStore.currentPageId, nodes, currentPage]);
+
+  const previewHtml = useMemo(
+    () => buildExportHtmlDocument(nodes, currentPage?.title || 'Preview'),
+    [nodes, currentPage?.title]
+  );
+
+  const exportHtml = useMemo(
+    () => buildExportHtmlDocumentFromPages(pagesForExport, currentPage?.title || 'Export'),
+    [pagesForExport, currentPage?.title]
+  );
+
+  useEffect(() => {
+    if (!isPreviewOpen) {
+      setPreviewSrc('');
+      return;
+    }
+
+    const blob = new Blob([previewHtml], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    setPreviewSrc(url);
+
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [isPreviewOpen, previewHtml]);
 
   const handleCopyHtml = async () => {
     await navigator.clipboard.writeText(exportHtml);
@@ -286,13 +333,15 @@ export default function CanvasRenderer({
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex-1 bg-gray-50">
-              <iframe
-                title="preview"
-                className="w-full h-full bg-white"
-                sandbox="allow-same-origin"
-                srcDoc={exportHtml}
-              />
+            <div className="flex-1 bg-gray-50 overflow-hidden">
+              {previewSrc ? (
+                <iframe
+                  title="preview"
+                  className="w-full h-full bg-white"
+                  sandbox="allow-same-origin"
+                  src={previewSrc}
+                />
+              ) : null}
             </div>
           </div>
         </div>

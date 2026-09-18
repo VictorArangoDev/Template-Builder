@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect, type MouseEvent } from 'react'
 import {
   Plus,
   ChevronDown,
@@ -6,7 +6,8 @@ import {
   Home,
   Trash2,
   Copy,
-  FileText
+  FileText,
+  Pencil
 } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { useLayersStore } from './layer-store'
@@ -47,6 +48,7 @@ interface TreeItemProps {
   onSelect: () => void
   onDelete: () => void
   onDuplicate: () => void
+  onRename: (nodeId: string, name: string) => void
 }
 
 function TreeItem({
@@ -57,23 +59,73 @@ function TreeItem({
   onToggle,
   onSelect,
   onDelete,
-  onDuplicate
+  onDuplicate,
+  onRename,
 }: TreeItemProps) {
   const hasChildren = node.children && node.children.length > 0;
+  const canRename  = node.name.toLowerCase() !== 'body';
 
-  // Select icon based on node name/type to match screenshot: Body, Section, Text
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [name, setName] = useState(node.name);
+
+  const inputRef = useRef<HTMLInputElement>(null);
+  const skipBlurRef = useRef(false);
+
+
+  useEffect(() => {
+    if (isRenaming && inputRef.current) {
+      inputRef.current.focus();
+      inputRef.current.select();
+    }
+  }, [isRenaming]);
+
+
   const getIcon = () => {
-    const name = node.name.toLowerCase();
-    if (name === 'body') return <BodyIcon />;
-    if (name === 'section') return <SectionIcon />;
-    if (name === 'text') return <TextIcon />;
+    const nodeName = node.name.toLowerCase();
+    if (nodeName === 'body') return <BodyIcon />;
+    if (nodeName === 'section') return <SectionIcon />;
+    if (nodeName === 'text') return <TextIcon />;
 
     // Default by type
     if (node.type === 'container') return <SectionIcon />;
     return <TextIcon />;
   }
 
+  const startRename = (e: MouseEvent) => {
+    e.stopPropagation()
 
+    if(!canRename){
+      return
+    }
+
+    skipBlurRef.current = false
+    setName(node.name)
+    setIsRenaming(true)
+  }
+
+
+  const handleRename = () => {
+    const newName = name.trim()
+
+    if (!newName) {
+      setName(node.name)
+      setIsRenaming(false)
+      return
+    }
+
+   
+    if (newName !== node.name) {
+      onRename(node.id, newName)
+    }
+
+    setIsRenaming(false)
+  }
+
+  const cancelRename = () => {
+    skipBlurRef.current = true
+    setName(node.name)
+    setIsRenaming(false)
+  }
 
   return (
     <div className="group relative">
@@ -114,23 +166,76 @@ function TreeItem({
           {getIcon()}
         </span>
 
-        {/* Label */}
-        <span className="text-xs tracking-wide truncate flex-1">
-          {node.name}
-        </span>
+        {/* Label / Rename input */}
+        {isRenaming ? (
+          <input
+            ref={inputRef}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onClick={(e) => e.stopPropagation()}
+            onBlur={() => {
+              if (skipBlurRef.current) {
+                skipBlurRef.current = false
+                return
+              }
+              handleRename()
+            }}
+            onKeyDown={(e) => {
+              e.stopPropagation()
+
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                e.currentTarget.blur()
+              }
+
+              if (e.key === 'Escape') {
+                e.preventDefault()
+                cancelRename()
+              }
+            }}
+            className={cn(
+              'text-xs flex-1 min-w-0 px-1.5 py-0.5 rounded outline-none border',
+              selected
+                ? 'bg-blue-700 text-white border-blue-400'
+                : 'bg-white text-gray-700 border-blue-400'
+            )}
+          />
+        ) : (
+          <span
+            className="text-xs tracking-wide truncate flex-1"
+            onDoubleClick={canRename ? startRename : undefined}
+            title={canRename ? 'Doble clic para renombrar' : undefined}
+          >
+            {node.name}
+          </span>
+        )}
 
         {/* Hover quick actions */}
         <div className={cn(
           'absolute right-2 top-1/2 -translate-y-1/2 hidden group-hover:flex items-center gap-1 bg-white border border-gray-100 p-0.5 rounded shadow-xs',
           selected && 'bg-blue-600 border-blue-500'
         )}>
+
+          {canRename && (
+            <button
+            onClick={startRename}
+            className={cn(
+              'p-1 rounded hover:bg-blue-50 text-gray-400 hover:text-blue-500',
+              selected && 'hover:bg-blue-600 text-black hover:text-white'
+            )}
+            title="Rename"
+          >
+            <Pencil className="w-3 h-3" />
+          </button>
+          )}
+          
           <button
             onClick={(e) => {
               e.stopPropagation();
               onDuplicate();
             }}
             className={cn(
-             'p-1 rounded hover:bg-blue-50 text-gray-400 hover:text-blue-500',
+              'p-1 rounded hover:bg-blue-50 text-gray-400 hover:text-blue-500',
               selected && 'hover:bg-blue-600 text-black hover:text-white'
             )}
             title="Duplicate"
@@ -171,6 +276,16 @@ export function LayersPanel() {
     layersStore.toggleExpanded(nodeId);
   }
 
+  const handleRenameNode = (
+    nodeId: string,
+    name: string
+  ) => {
+ 
+    layersStore.updateNode(nodeId, {
+      name,
+    });
+  };
+
   const renderTree = (nodes: TNode[], level: number = 0) => {
     return nodes.map((node) => {
       const isExpanded = layersStore.isExpanded(node.id);
@@ -187,6 +302,7 @@ export function LayersPanel() {
             onSelect={() => layersStore.selectNode(node.id)}
             onDelete={() => layersStore.removeNode(node.id)}
             onDuplicate={() => layersStore.duplicateNode(node.id)}
+            onRename={handleRenameNode}
           />
           {node.children && isExpanded && (
             <div className="transition-all duration-150">
@@ -197,7 +313,6 @@ export function LayersPanel() {
       )
     })
   }
-
   return (
     <aside className="w-56 bg-white border-r border-gray-200 flex flex-col shrink-0 select-none">
       {/* Tab header (Segmented control) */}
@@ -367,8 +482,6 @@ export function LayersPanel() {
           </div>
         </>
       )}
-
-
 
     </aside>
   )

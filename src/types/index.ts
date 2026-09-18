@@ -29,6 +29,7 @@ export interface TNode {
   variableKey?: string;
   isVisible: boolean;
   isLocked: boolean;
+  isRoot?:boolean;
 }
 
 // Proyecto/Documento

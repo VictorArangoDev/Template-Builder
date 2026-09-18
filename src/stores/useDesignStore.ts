@@ -13,15 +13,10 @@ interface DesignState {
   setCurrentPageId: (pageId: string | null) => void;
 
   setPages: (pages: any[]) => void;
-
   setActivePage: (pageId: string) => void;
-
   addPage: (page: any) => void;
-
   removePage: (pageId: string) => void;
-
   selectPage: (pageId: string) => void;
-
   renamePage: (pageId: string, title: string) => void;
 
   updateNodePosition: (
@@ -38,6 +33,10 @@ interface DesignState {
   updateCurrentPageNodes: (
     nodes: TNode[]
   ) => void;
+
+  renameNode:(nodeId: string, name: string) => void;  
+
+
 }
 
 export const useDesignStore = create<DesignState>((set) => ({
@@ -181,4 +180,39 @@ export const useDesignStore = create<DesignState>((set) => ({
       };
     });
   },
+
+  renameNode: (nodeId, name) => {
+  set((state) => {
+    const pageId = state.currentPageId;
+
+    if (!pageId) {
+      return state;
+    }
+
+    const trimmedName = name.trim();
+
+    if (!trimmedName) {
+      return state;
+    }
+
+    return {
+      pages: state.pages.map((page) =>
+        page.id === pageId
+          ? {
+              ...page,
+              nodes: page.nodes.map((node: TNode) =>
+                node.id === nodeId
+                  ? {
+                      ...node,
+                      name: trimmedName,
+                    }
+                  : node
+              ),
+            }
+          : page
+      ),
+    };
+  });
+},
+
 }));
