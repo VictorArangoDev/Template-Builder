@@ -2,6 +2,7 @@
 
 import { create } from 'zustand';
 import type { TNode } from '../types';
+import { slugify } from '../shared/utils/slugify';
 
 interface DesignState {
   nodes: any[];
@@ -17,7 +18,7 @@ interface DesignState {
   addPage: (page: any) => void;
   removePage: (pageId: string) => void;
   selectPage: (pageId: string) => void;
-  renamePage: (pageId: string, title: string) => void;
+  renamePage: (pageId: string, title: string) => void
 
   updateNodePosition: (
     nodeId: string,
@@ -35,7 +36,6 @@ interface DesignState {
   ) => void;
 
   renameNode:(nodeId: string, name: string) => void;  
-
 
 }
 
@@ -93,18 +93,30 @@ export const useDesignStore = create<DesignState>((set) => ({
       currentPageId: pageId,
     }),
 
-  renamePage: (pageId, title) => {
-    set((state) => ({
-      pages: state.pages.map((page) =>
-        page.id === pageId
-          ? {
-            ...page,
-            title,
-          }
-          : page
+ renamePage: (pageId, title) => {
+  const newTitle = title.trim();
+  if (!newTitle) return;
+
+  set((state) => {
+    const page = state.pages.find((p) => p.id === pageId);
+    if (!page || page.title === newTitle) return state;
+
+    // Slug único entre las demás páginas
+    const takenSlugs = new Set(
+      state.pages.filter((p) => p.id !== pageId).map((p) => p.slug)
+    );
+    const baseSlug = slugify(newTitle) || 'page';
+    let slug = baseSlug;
+    let i = 2;
+    while (takenSlugs.has(slug)) slug = `${baseSlug}-${i++}`;
+
+    return {
+      pages: state.pages.map((p) =>
+        p.id === pageId ? { ...p, title: newTitle, slug } : p
       ),
-    }));
-  },
+    };
+  });
+},
 
   updateNodePosition: (nodeId, x, y) => {
     set((state) => ({

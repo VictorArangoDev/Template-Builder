@@ -264,7 +264,7 @@ export default function CanvasRenderer({
             </button>
           </div>
 
-          <div className="h-4 w-[1px] bg-gray-200 mx-1" />
+          <div className="h-4 w-[1.5px] bg-gray-200 mx-1" />
 
           {/* Undo/Redo */}
           <div className="flex items-center gap-0.5">
@@ -388,7 +388,7 @@ export default function CanvasRenderer({
             </div>
 
             <div className="flex-1 overflow-auto bg-gray-50">
-              <pre className="text-[11px] leading-relaxed p-3 whitespace-pre-wrap break-words text-gray-700">
+              <pre className="text-[11px] leading-relaxed p-3 whitespace-pre-wrap  text-gray-700">
                 {exportHtml}
               </pre>
             </div>

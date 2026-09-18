@@ -3,7 +3,6 @@ import {
   Plus,
   ChevronDown,
   ChevronRight,
-  Home,
   Trash2,
   Copy,
   FileText,
@@ -63,7 +62,7 @@ function TreeItem({
   onRename,
 }: TreeItemProps) {
   const hasChildren = node.children && node.children.length > 0;
-  const canRename  = node.name.toLowerCase() !== 'body';
+  const canRename = node.name.toLowerCase() !== 'body';
 
   const [isRenaming, setIsRenaming] = useState(false);
   const [name, setName] = useState(node.name);
@@ -71,14 +70,12 @@ function TreeItem({
   const inputRef = useRef<HTMLInputElement>(null);
   const skipBlurRef = useRef(false);
 
-
   useEffect(() => {
     if (isRenaming && inputRef.current) {
       inputRef.current.focus();
       inputRef.current.select();
     }
   }, [isRenaming]);
-
 
   const getIcon = () => {
     const nodeName = node.name.toLowerCase();
@@ -94,7 +91,7 @@ function TreeItem({
   const startRename = (e: MouseEvent) => {
     e.stopPropagation()
 
-    if(!canRename){
+    if (!canRename) {
       return
     }
 
@@ -102,7 +99,6 @@ function TreeItem({
     setName(node.name)
     setIsRenaming(true)
   }
-
 
   const handleRename = () => {
     const newName = name.trim()
@@ -113,7 +109,6 @@ function TreeItem({
       return
     }
 
-   
     if (newName !== node.name) {
       onRename(node.id, newName)
     }
@@ -215,20 +210,19 @@ function TreeItem({
           'absolute right-2 top-1/2 -translate-y-1/2 hidden group-hover:flex items-center gap-1 bg-white border border-gray-100 p-0.5 rounded shadow-xs',
           selected && 'bg-blue-600 border-blue-500'
         )}>
-
           {canRename && (
             <button
-            onClick={startRename}
-            className={cn(
-              'p-1 rounded hover:bg-blue-50 text-gray-400 hover:text-blue-500',
-              selected && 'hover:bg-blue-600 text-black hover:text-white'
-            )}
-            title="Rename"
-          >
-            <Pencil className="w-3 h-3" />
-          </button>
+              onClick={startRename}
+              className={cn(
+                'p-1 rounded hover:bg-blue-50 text-gray-400 hover:text-blue-500',
+                selected && 'hover:bg-blue-600 text-black hover:text-white'
+              )}
+              title="Rename"
+            >
+              <Pencil className="w-3 h-3" />
+            </button>
           )}
-          
+
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -261,6 +255,106 @@ function TreeItem({
   )
 }
 
+
+interface PageItemProps {
+  page: { id: string; title: string }
+  isActive: boolean
+  onSelect: () => void
+  onRename: (pageId: string, title: string) => void
+}
+
+function PageItem({ page, isActive, onSelect, onRename }: PageItemProps) {
+  const [isRenaming, setIsRenaming] = useState(false)
+  const [title, setTitle] = useState(page.title)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const skipBlurRef = useRef(false)
+
+  useEffect(() => {
+    if (isRenaming) {
+      inputRef.current?.focus()
+      inputRef.current?.select()
+    }
+  }, [isRenaming])
+
+  const startRename = (e: MouseEvent) => {
+    e.stopPropagation()
+    skipBlurRef.current = false
+    setTitle(page.title)
+    setIsRenaming(true)
+  }
+
+  const commit = () => {
+    const next = title.trim()
+    if (next && next !== page.title) onRename(page.id, next)
+    setTitle(page.title)
+    setIsRenaming(false)
+  }
+
+  const cancel = () => {
+    skipBlurRef.current = true
+    setTitle(page.title)
+    setIsRenaming(false)
+  }
+
+  return (
+    <div
+      onClick={onSelect}
+      className={cn(
+        'group flex items-center gap-2 py-1.5 px-3 cursor-pointer transition-all rounded-md mx-2 my-0.5 text-xs font-semibold',
+        isActive ? 'bg-blue-50 text-blue-700' : 'hover:bg-gray-100 text-gray-600'
+      )}
+    >
+      <FileText className="w-4 h-4 text-gray-400 shrink-0" />
+
+      {isRenaming ? (
+        <input
+          ref={inputRef}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          onClick={(e) => e.stopPropagation()}
+          onBlur={() => {
+            if (skipBlurRef.current) {
+              skipBlurRef.current = false
+              return
+            }
+            commit()
+          }}
+          onKeyDown={(e) => {
+            e.stopPropagation()
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              e.currentTarget.blur()
+            }
+            if (e.key === 'Escape') {
+              e.preventDefault()
+              cancel()
+            }
+          }}
+          className="text-xs flex-1 min-w-0 px-1.5 py-0.5 rounded outline-none border border-blue-400 bg-white text-gray-700"
+        />
+      ) : (
+        <>
+          <span
+            className="truncate flex-1"
+            onDoubleClick={startRename}
+            title="Doble clic para renombrar"
+          >
+            {page.title}
+          </span>
+          <button
+            onClick={startRename}
+            className="hidden group-hover:block p-1 rounded text-gray-400 hover:text-blue-500 hover:bg-blue-50"
+            title="Rename"
+          >
+            <Pencil className="w-3 h-3" />
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
+
+
 export function LayersPanel() {
   const [activeTab, setActiveTab] = useState<'layers' | 'pages' | 'components'>('layers')
   const [showAddDropdown, setShowAddDropdown] = useState(false)
@@ -269,22 +363,19 @@ export function LayersPanel() {
   const layersStore = useLayersStore();
   const designStore = useDesignStore();
 
-
   const selectPage = useDesignStore((state) => state.selectPage);
 
   const toggleNode = (nodeId: string) => {
     layersStore.toggleExpanded(nodeId);
   }
 
-  const handleRenameNode = (
-    nodeId: string,
-    name: string
-  ) => {
- 
-    layersStore.updateNode(nodeId, {
-      name,
-    });
+  const handleRenameNode = (nodeId: string, name: string) => {
+    layersStore.updateNode(nodeId, { name });
   };
+
+  const handleRenamePage = (pageId: string, title: string) => {
+    designStore.renamePage(pageId, title);
+  }
 
   const renderTree = (nodes: TNode[], level: number = 0) => {
     return nodes.map((node) => {
@@ -313,6 +404,7 @@ export function LayersPanel() {
       )
     })
   }
+
   return (
     <aside className="w-56 bg-white border-r border-gray-200 flex flex-col shrink-0 select-none">
       {/* Tab header (Segmented control) */}
@@ -445,44 +537,27 @@ export function LayersPanel() {
 
           {/* Pages list */}
           <div className="flex-1 overflow-auto py-1">
-            {designStore.pages.map((page) => {
-              const isActive = designStore.currentPageId === page.id;
-              return (
-                <div
-                  key={page.id}
-                  onClick={() => selectPage(page.id)}
-                  className={cn(
-                    'flex items-center gap-2 py-1.5 px-3 cursor-pointer transition-all rounded-md mx-2 my-0.5 text-xs font-semibold',
-                    isActive
-                      ? 'bg-blue-50 text-blue-700'
-                      : 'hover:bg-gray-100 text-gray-600'
-                  )}
-                >
-                  <FileText className="w-4 h-4 text-gray-400" />
-                  <span className="truncate flex-1">{page.title}</span>
-                </div>
-              )
-            })}
+            {designStore.pages.map((page) => (
+              <PageItem
+                key={page.id}
+                page={page}
+                isActive={designStore.currentPageId === page.id}
+                onSelect={() => selectPage(page.id)}
+                onRename={handleRenamePage}
+              />
+            ))}
           </div>
         </>
       ) : (
         <>
-          {/* Layers header */}
+          {/* Components header */}
           <div className="flex items-center justify-between px-4 py-3 relative">
             <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-              Layers
+              Components
             </span>
-            <button
-              onClick={() => setShowAddDropdown(!showAddDropdown)}
-              className="p-1 hover:bg-gray-100 rounded transition-colors text-gray-400 hover:text-gray-700"
-              title="Add element"
-            >
-              <Plus className="w-4 h-4 stroke-[2.2]" />
-            </button>
           </div>
         </>
       )}
-
     </aside>
   )
 }

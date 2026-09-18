@@ -316,7 +316,7 @@ const handleResizeMouseMove = useCallback((e: MouseEvent) => {
               />
             ))
           ) : (
-            <div className="text-center py-6 text-[11px] text-gray-400 font-semibold border border-dashed border-gray-200 bg-gray-50/50 rounded-sm min-w-[100px]">
+            <div className="text-center py-6 text-[11px] text-gray-400 font-semibold border border-dashed border-gray-200 bg-gray-50/50 rounded-sm ">
               Empty {node.name}
             </div>
           )}
