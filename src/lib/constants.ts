@@ -92,6 +92,8 @@ export const NODE_TYPES: Record<NodeType, TNodeTypeConfig> = {
       padding: '16px',
       display: 'flex',
       flexDirection: 'column',
+      width: '100px',
+      height: '100px',
       gap: '8px',
     },
     canHaveChildren: true,

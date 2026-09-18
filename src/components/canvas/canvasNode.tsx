@@ -40,6 +40,8 @@ export default function CanvasNode({
     mouseY: 0,
     width: 0,
     height: 0,
+    maxWidth: Infinity,
+    maxHeight: Infinity,
   });
 
   // Configurar drag and drop
@@ -55,60 +57,88 @@ export default function CanvasNode({
   });
 
   const handleResizeMouseDown = useCallback((e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
+  e.preventDefault();
+  e.stopPropagation();
 
-    const el = elementRef.current as HTMLElement | null;
-    if (!el) return;
+  const el = elementRef.current as HTMLElement | null;
+  if (!el) return;
 
-    const rect = el.getBoundingClientRect();
-    setIsResizing(true);
-    resizeStartRef.current = {
-      mouseX: e.clientX,
-      mouseY: e.clientY,
-      width: rect.width,
-      height: rect.height,
-    };
-  }, [elementRef]);
+  const rect = el.getBoundingClientRect();
 
-  const handleResizeMouseMove = useCallback((e: MouseEvent) => {
-    if (!isResizing) return;
-    const el = elementRef.current as HTMLElement | null;
-    if (!el) return;
+  // El padre es el [data-canvas-bounds] más cercano por encima de este nodo
+  const boundsEl = el.parentElement?.closest(
+    '[data-canvas-bounds]'
+  ) as HTMLElement | null;
 
-    const dx = e.clientX - resizeStartRef.current.mouseX;
-    const dy = e.clientY - resizeStartRef.current.mouseY;
+  const maxWidth = boundsEl
+    ? Math.max(0, boundsEl.clientWidth - (nodeRef.current.x || 0))
+    : Infinity;
+  const maxHeight = boundsEl
+    ? Math.max(0, boundsEl.clientHeight - (nodeRef.current.y || 0))
+    : Infinity;
 
-    const nextWidth = Math.max(40, Math.round(resizeStartRef.current.width + dx));
-    const nextHeight = Math.max(40, Math.round(resizeStartRef.current.height + dy));
+  setIsResizing(true);
+  resizeStartRef.current = {
+    mouseX: e.clientX,
+    mouseY: e.clientY,
+    width: rect.width,
+    height: rect.height,
+    maxWidth,
+    maxHeight,
+  };
+}, [elementRef]);
 
-    // Actualización directa del DOM para que sea fluido
-    el.style.width = `${nextWidth}px`;
-    el.style.height = `${nextHeight}px`;
-  }, [isResizing, elementRef]);
+const MIN_SIZE = 20;
+
+const handleResizeMouseMove = useCallback((e: MouseEvent) => {
+  if (!isResizing) return;
+  const el = elementRef.current as HTMLElement | null;
+  if (!el) return;
+
+  const start = resizeStartRef.current;
+  const dx = e.clientX - start.mouseX;
+  const dy = e.clientY - start.mouseY;
+
+  // Primero el mínimo, luego el máximo (el padre manda si es más pequeño que MIN_SIZE)
+  const nextWidth = Math.min(start.maxWidth, Math.max(MIN_SIZE, Math.round(start.width + dx)));
+  const nextHeight = Math.min(start.maxHeight, Math.max(MIN_SIZE, Math.round(start.height + dy)));
+
+  el.style.width = `${nextWidth}px`;
+  el.style.height = `${nextHeight}px`;
+}, [isResizing, elementRef]);
 
   const clampChildrenToBounds = useCallback((containerEl: HTMLElement) => {
-    const boundsEl =
-      (containerEl.querySelector(':scope > [data-canvas-bounds]') as HTMLElement | null) ??
-      (containerEl.hasAttribute('data-canvas-bounds') ? containerEl : null);
+   (nodeRef.current.children || []).forEach((child) => {
+  const childEl = containerEl.querySelector(
+    `:scope > [data-node-id="${child.id}"]`
+  ) as HTMLElement | null;
 
-    if (!boundsEl) return;
+  const childWidth = childEl?.offsetWidth ?? 0;
+  const childHeight = childEl?.offsetHeight ?? 0;
 
-    (nodeRef.current.children || []).forEach((child) => {
-      const childEl = boundsEl.querySelector(
-        `:scope > [data-node-id="${child.id}"]`
-      ) as HTMLElement | null;
-      const childWidth = childEl?.offsetWidth ?? 0;
-      const childHeight = childEl?.offsetHeight ?? 0;
-      const maxX = Math.max(0, boundsEl.clientWidth - childWidth);
-      const maxY = Math.max(0, boundsEl.clientHeight - childHeight);
-      const nextX = Math.min(Math.max(0, Math.round(child.x || 0)), maxX);
-      const nextY = Math.min(Math.max(0, Math.round(child.y || 0)), maxY);
+  const nextW = Math.min(childWidth, containerEl.clientWidth);
+  const nextH = Math.min(childHeight, containerEl.clientHeight);
+  const resized = nextW !== childWidth || nextH !== childHeight;
 
-      if (nextX !== (child.x || 0) || nextY !== (child.y || 0)) {
-        updateNode(child.id, { x: nextX, y: nextY });
-      }
+  const maxX = Math.max(0, containerEl.clientWidth - nextW);
+  const maxY = Math.max(0, containerEl.clientHeight - nextH);
+  const nextX = Math.min(Math.max(0, Math.round(child.x || 0)), maxX);
+  const nextY = Math.min(Math.max(0, Math.round(child.y || 0)), maxY);
+
+  if (resized || nextX !== (child.x || 0) || nextY !== (child.y || 0)) {
+    updateNode(child.id, {
+      x: nextX,
+      y: nextY,
+      ...(resized && {
+        styles: {
+          ...(child.styles || {}),
+          ...(nextW !== childWidth && { width: `${nextW}px` }),
+          ...(nextH !== childHeight && { height: `${nextH}px` }),
+        },
+      }),
     });
+  }
+});
   }, [updateNode]);
 
   const handleResizeMouseUp = useCallback(() => {
@@ -259,7 +289,7 @@ export default function CanvasNode({
         onClick={handleClick}
         {...handlers}
         className={cn(
-          'relative min-w-[100px] min-h-[100px]',
+          'relative',
           'transition-shadow duration-150',
           'border border-dashed border-gray-200 rounded-md hover:border-blue-300',
           isSelected && 'outline-2 outline-blue-600 outline-offset-1',

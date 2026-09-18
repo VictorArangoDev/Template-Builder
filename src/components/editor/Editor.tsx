@@ -90,7 +90,7 @@ export default function EditorApp({ projectId }: EditorAppProps) {
               {
                 id: sectionId,
                 type: 'container',
-                name: 'Section',
+                name: 'Container',
                 content: '',
                 children: [
                   {
@@ -111,7 +111,10 @@ export default function EditorApp({ projectId }: EditorAppProps) {
                 parentId: bodyId,
                 depth: 1,
                 index: 0,
-                styles: {},
+                styles: {
+                  width: '100px',
+                  height: '100px',
+                },
                 attributes: {},
                 isVisible: true,
                 isLocked: false,
