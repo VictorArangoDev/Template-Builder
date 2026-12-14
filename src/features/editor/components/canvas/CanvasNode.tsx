@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { cn } from '../../../shared/utils/utils'
-import type { TNode } from '../../../domain/document/types'
+import { cn } from '../../../../shared/utils/utils'
+import type { TNode } from '../../../../domain/document/types'
 
-import { useDragAndDrop } from '../hooks/useDragAndDrop'
-import { useLayersStore } from '../store/useLayersStore'
+import { useDragAndDrop } from '../../hooks/useDragAndDrop'
+import { useLayersStore } from '../../store/useLayersStore'
 
 interface CanvasNodeProps {
   node: TNode
@@ -205,7 +205,7 @@ export default function CanvasNode({
         )}
 
         {node.children && node.children.length > 0 ? (
-          <div className="relative" style={{ minWidth: '100px', minHeight: '100px' }}>
+          <>
             {node.children.map((child) => (
               <CanvasNode
                 key={child.id}
@@ -214,7 +214,7 @@ export default function CanvasNode({
                 onSelectNode={onSelectNode}
               />
             ))}
-          </div>
+          </>
         ) : (
           <div className="text-center py-6 text-[11px] text-gray-400 font-semibold border border-dashed border-gray-200 bg-gray-50/50 rounded-sm min-w-[100px]">
             Empty {node.name}
@@ -242,16 +242,18 @@ export default function CanvasNode({
     return (
       <div 
         ref={elementRef as React.RefObject<HTMLDivElement>}
-        // style={style} 
+        style={style} 
         onClick={handleClick}
-        // {...handlers}
+        {...handlers}
         className="relative group/text"
       >
         <p
           className={cn(
-            'text-gray-700 text-sm leading-relaxed  hover:bg-blue-50/30 rounded transition-colors m-0',
+            'leading-relaxed hover:bg-blue-50/30 rounded transition-colors m-0',
+            !node.styles?.color && 'text-gray-700',
+            !node.styles?.fontSize && 'text-sm',
             isSelected && 'outline-2 outline-blue-600 rounded-sm',
-            // isDragging && 'opacity-80 shadow-lg cursor-grabbing'
+            isDragging && 'opacity-80 shadow-lg cursor-grabbing'
           )}
         >
           {node.content || 'Start typing text here...'}
@@ -277,7 +279,10 @@ export default function CanvasNode({
       >
         <h2
           className={cn(
-            'text-gray-900 text-lg font-bold p-1 hover:bg-blue-50/30 rounded transition-colors m-0',
+            'p-1 hover:bg-blue-50/30 rounded transition-colors m-0',
+            !node.styles?.color && 'text-gray-900',
+            !node.styles?.fontSize && 'text-lg',
+            !node.styles?.fontWeight && 'font-bold',
             isSelected && 'outline-2 outline-blue-600 rounded-sm',
             isDragging && 'opacity-80 shadow-lg cursor-grabbing'
           )}

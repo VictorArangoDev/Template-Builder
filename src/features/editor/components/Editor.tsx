@@ -2,19 +2,18 @@
 
 import { DndContext, DragOverlay, closestCenter, PointerSensor, useSensor, useSensors, type DragStartEvent, type DragEndEvent} from '@dnd-kit/core';
 import { useEffect, useMemo, useState, useCallback } from 'react';
-import { useDesignStore } from '../../stores/useDesignStore';
-import { useEditorStore } from '../../stores/useEditorStore';
-import { useComponentsStore } from '../../stores/useComponentStore';
-import { useLayersStore } from '../layers/layer-store';
-import CanvasRenderer from '../canvas/canvasRendered';
-import { LayersPanel } from '../layers/LayersPanel';
-import { PropertiesPanel } from '../properties/PropertiesPanel';
-import  AddElementPanel  from '../addElementPanel';
-import HeaderBar  from '../HeaderBar';
-import InlineTextEditor from '../inlineTextEditor';
-import type { TNode } from '../../types';
-import { findNodeById } from '../../lib/utils';
-import { useCanvasTextEditorStore } from '../../stores/useCanvasTextEditor';
+import { useDesignStore } from '../store/useDesignStore';
+import { useEditorStore } from '../store/useEditorStore';
+import { useComponentsStore } from '../store/useComponentStore';
+import { useLayersStore } from '../store/useLayersStore';
+import CanvasRenderer from './canvas/CanvasRenderer';
+import { LayersPanel } from './layers/LayersPanel';
+import PropertiesPanel from './properties/PropertiesPanel';
+import HeaderBar  from './HeaderBar';
+import InlineTextEditor from './InlineTextEditor';
+import type { TNode } from '../../../domain/document/types';
+import { findNodeById } from '../../../shared/utils/utils';
+import { useCanvasTextEditorStore } from '../store/useCanvasTextEditor';
 
 interface EditorAppProps {
   projectId: string;
@@ -334,7 +333,7 @@ export default function EditorApp({ projectId }: EditorAppProps) {
         {/* 
           AddElementPanel (PropertiesPanel) - Se comunica directamente con el store (Derecha)
         */}
-        <AddElementPanel />
+        <PropertiesPanel />
       </div>
 
       {/* Editor de texto inline */}
@@ -350,3 +349,4 @@ export default function EditorApp({ projectId }: EditorAppProps) {
     </div>
   );
 }
+

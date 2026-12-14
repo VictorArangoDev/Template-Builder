@@ -1,9 +1,9 @@
-// src/components/layers/SortableLayerItem.tsx
+// src/features/editor/components/layers/SortableLayerItem.tsx
 import React from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import type { TNode } from '../../types';
-import { LayerItem } from '../layers/layerItem';
+import type { TNode } from '../../../../domain/document/types';
+import { LayerItem } from './LayerItem';
 import './layers.css';
 
 interface SortableLayerItemProps {
@@ -75,15 +75,6 @@ export const SortableLayerItem: React.FC<SortableLayerItemProps> = ({
         isSelected={isSelected}
         isHovered={isHovered}
         isDragging={isDragging || isSortableDragging}
-        // onSelect={onSelect}
-        // onHover={onHover}
-        // onDelete={onDelete}
-        // onDuplicate={onDuplicate}
-        // onToggleVisibility={onToggleVisibility}
-        // onToggleLock={onToggleLock}
-        // onToggleExpand={onToggleExpand}
-        // isExpanded={isExpanded}
-        // onContextMenu={onContextMenu}
       />
     </div>
   );

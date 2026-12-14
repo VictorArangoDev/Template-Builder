@@ -1,7 +1,7 @@
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import { useLayersStore } from './layers/layer-store';
-import { useCanvasTextEditorStore } from '../stores/useCanvasTextEditor';
+import { useLayersStore } from '../store/useLayersStore';
+import { useCanvasTextEditorStore } from '../store/useCanvasTextEditor';
 
 interface InlineTextEditorProps {
   targetRect: DOMRect;

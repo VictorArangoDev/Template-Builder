@@ -8,10 +8,10 @@ import {
   Copy,
   FileText
 } from 'lucide-react'
-import { cn } from '../../../shared/utils/utils'
-import { useLayersStore } from '../store/useLayersStore'
-import { useDesignStore } from '../store/useDesignStore'
-import type { TNode } from '../../../domain/document/types'
+import { cn } from '../../../../shared/utils/utils'
+import { useLayersStore } from '../../store/useLayersStore'
+import { useDesignStore } from '../../store/useDesignStore'
+import type { TNode } from '../../../../domain/document/types'
 
 // Custom icons matching the design exactly
 function BodyIcon() {

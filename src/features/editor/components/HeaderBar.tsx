@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Globe, Play } from 'lucide-react'
-import { cn } from '../lib/utils';
+import { cn } from '../../../shared/utils/utils';
 
 interface NavItemProps {
   icon: React.ReactNode

@@ -1,7 +1,7 @@
-// src/components/layers/LayersPanelMenu.tsx
+// src/features/editor/components/layers/LayerPanelMenu.tsx
 import React, { useEffect, useRef } from 'react';
-import type { NodeType } from '../../types';
-import { NODE_CATEGORIES } from '../../lib/constants';
+import type { NodeType } from '../../../../domain/document/types';
+import { NODE_CATEGORIES } from '../../../../shared/utils/constants';
 import { 
   Type, 
   Image, 

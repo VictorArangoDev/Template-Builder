@@ -1,30 +1,32 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+import { defineConfig } from "astro/config";
+import react from "@astrojs/react";
+import tailwindcss from "@tailwindcss/vite";
+import node from "@astrojs/node";
+import { fontProviders } from "astro/config";
+import path from "node:path";
 
-import react from '@astrojs/react';
-
-import tailwindcss from '@tailwindcss/vite';
-
-import node from '@astrojs/node';
-import { fontProviders } from 'astro/config';
-
-// https://astro.build/config
 export default defineConfig({
   integrations: [react()],
 
   vite: {
-    plugins: [tailwindcss()]
+    plugins: [tailwindcss()],
+    resolve: {
+      alias: {
+        "@": path.resolve("./src"),
+      },
+    },
   },
-  
+
   adapter: node({
-    mode: 'standalone',
-    
+    mode: "standalone",
   }),
-  
-  fonts: [{
-    provider: fontProviders.fontsource(),
-    name: "Geist Mono",
-    cssVariable: "--font-sans",
-  }]
-  
+
+  fonts: [
+    {
+      provider: fontProviders.fontsource(),
+      name: "Geist Mono",
+      cssVariable: "--font-sans",
+    },
+  ],
 });
